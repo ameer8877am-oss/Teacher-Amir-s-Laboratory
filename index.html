@@ -1289,6 +1289,74 @@
   };
 })();
 </script>
+  <script>
+(function () {
+  const prev = window.renderLabView;
+  const MAP = [['بالإزاحة',0],['يطفو أم يغوص',0],['الميزان النابضي',1],
+               ['الضغط: القوة',2],['ضغط السائل',2],['المحرار',3],['كمية الحرارة',4]];
+  const title = el => ((el.querySelector('h3') || {}).textContent || '');
+  const chOf = el => {
+    if (el.classList.contains('lesson-card')) return 0;
+    const m = MAP.find(x => title(el).includes(x[0]));
+    return m ? m[1] : -1;
+  };
+
+  function thermo() {
+    const d = document.createElement('div');
+    d.className = 'lab-stage'; d.style.gridColumn = '1/-1';
+    d.innerHTML = '<h3 style="margin-bottom:.5rem">🌡️ المحرار: السلسيوس والكلفن</h3>' +
+      '<label style="display:block">درجة الحرارة: <b data-l>27</b> °C<input data-a type="range" min="-20" max="100" value="27" style="width:100%"></label>' +
+      '<div class="spring-visual"><svg viewBox="0 0 120 260" width="100%" style="max-width:140px">' +
+      '<rect x="50" y="10" width="20" height="200" rx="10" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>' +
+      '<rect data-h x="55" width="10" fill="#ef4444"/>' +
+      '<circle cx="60" cy="225" r="20" fill="#ef4444" stroke="#334155" stroke-width="3"/></svg>' +
+      '<div data-m style="text-align:center;font-weight:800;margin-top:.4rem"></div></div>';
+    const run = () => {
+      const t = +d.querySelector('[data-a]').value, y = 210 - (t + 20) * 190 / 120;
+      const h = d.querySelector('[data-h]'); h.setAttribute('y', y); h.setAttribute('height', 215 - y);
+      d.querySelector('[data-l]').textContent = t;
+      d.querySelector('[data-m]').innerHTML = 'T = t + 273 = ' + t + ' + 273 = <span style="color:#0f766e">' + (t + 273) + ' K</span>' +
+        (t <= 0 ? '<br>❄️ الماء يتجمد' : t >= 100 ? '<br>♨️ الماء يغلي' : '');
+    };
+    d.addEventListener('input', run); run();
+    return d;
+  }
+
+  window.renderLabView = function () {
+    prev();
+    const old = document.querySelector('#view-lab > .lab-stage');
+    if (old) old.style.display = currentGradeKey === 'g1m' ? 'none' : '';
+    if (currentGradeKey !== 'g1m') return;
+
+    const c = document.getElementById('labCardsContainer');
+    c.appendChild(thermo());
+    c.querySelectorAll('.lab-stage, .lesson-card').forEach(el => {
+      el.style.display = chOf(el) === currentChapterIndex ? '' : 'none';
+    });
+
+    const vis = [...c.querySelectorAll('.lab-stage')].filter(x => x.style.display !== 'none');
+    const br = document.getElementById('mindmapBranches');
+    br.innerHTML = '';
+    vis.forEach(x => {
+      const b = document.createElement('div');
+      b.className = 'branch-node';
+      b.innerHTML = '<strong>' + title(x) + '</strong><small>تجربة عملية</small>';
+      b.onclick = () => {
+        x.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        x.style.outline = '3px solid #7c3aed';
+        setTimeout(() => { x.style.outline = ''; }, 2000);
+      };
+      br.appendChild(b);
+    });
+    if (!vis.length) {
+      const m = document.createElement('div');
+      m.className = 'lesson-card'; m.style.gridColumn = '1/-1';
+      m.textContent = 'لا توجد تجارب مضافة لهذا الفصل بعد.';
+      c.appendChild(m);
+    }
+  };
+})();
+</script>
 </body>
 </html>
   
