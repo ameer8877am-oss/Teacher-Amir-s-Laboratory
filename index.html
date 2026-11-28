@@ -1257,6 +1257,38 @@
   </script>
   <script src="grade1.js"></script>
   <script src="grade1-lab.js"></script>
+  <script>
+(function () {
+  const oh = window.highlightItem, prev = window.renderLabView;
+  const find = t => [...document.querySelectorAll('#labCardsContainer .lab-stage')]
+    .find(x => ((x.querySelector('h3') || {}).textContent || '').includes(t));
+
+  window.highlightItem = function (code) {
+    const t = { '1-1': 'بالإزاحة', '1-2': 'يطفو أم يغوص' }[code];
+    const el = currentGradeKey === 'g1m' && t && find(t);
+    if (!el) return oh(code);
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.style.outline = '3px solid #7c3aed';
+    setTimeout(() => { el.style.outline = ''; }, 2000);
+  };
+
+  window.renderLabView = function () {
+    prev();
+    if (currentGradeKey !== 'g1m') return;
+    document.querySelectorAll('#labCardsContainer .lesson-card').forEach(c => {
+      c.style.cursor = 'pointer';
+      c.onclick = () => highlightItem(c.id.replace('item-', ''));
+      if (!c.querySelector('.go-hint')) {
+        const p = document.createElement('p');
+        p.className = 'go-hint';
+        p.style.cssText = 'color:#38bdf8;font-weight:800;margin-top:.5rem';
+        p.textContent = 'اضغط لفتح التجربة العملية ⬇️';
+        c.appendChild(p);
+      }
+    });
+  };
+})();
+</script>
 </body>
 </html>
   
