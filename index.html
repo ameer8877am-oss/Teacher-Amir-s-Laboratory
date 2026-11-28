@@ -1357,6 +1357,104 @@
   };
 })();
 </script>
+  <script>
+(function () {
+  const prev = window.renderLabView;
+  /* رقم الفصل (يبدأ من 0) لكل تجربة، حسب الصف */
+  const CARD = {
+    g1m: {'1-1':0,'1-2':0}, g2m: {'2-1':0,'2-2':1}, g3m: {'3-1':0,'3-2':2},
+    g4s: {'2-1':1,'2-2':1}, g5s: {'5-1':3,'5-2':6}, g6s: {'1-1':0,'1-2':0}
+  };
+  /* تجارب الأول المتوسط العملية: الفصل */
+  const SIM = [['بالإزاحة',0],['يطفو أم يغوص',0],['الميزان النابضي',1],['الضغط: القوة',2],
+               ['ضغط السائل',2],['المحرار',3],['كمية الحرارة',4]];
+  const GO = {'1-1':'بالإزاحة','1-2':'يطفو أم يغوص'};
+  const ttl = el => ((el.querySelector('h3,h4') || {}).textContent || '');
+
+  function thermo() {
+    const d = document.createElement('div');
+    d.className = 'lab-stage'; d.style.gridColumn = '1/-1';
+    d.innerHTML = '<h3 style="margin-bottom:.5rem">🌡️ المحرار: السلسيوس والكلفن</h3>' +
+      '<label style="display:block">درجة الحرارة: <b data-l>27</b> °C<input data-a type="range" min="-20" max="100" value="27" style="width:100%"></label>' +
+      '<div class="spring-visual"><svg viewBox="0 0 120 260" width="100%" style="max-width:140px">' +
+      '<rect x="50" y="10" width="20" height="200" rx="10" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>' +
+      '<rect data-h x="55" width="10" fill="#ef4444"/>' +
+      '<circle cx="60" cy="225" r="20" fill="#ef4444" stroke="#334155" stroke-width="3"/></svg>' +
+      '<div data-m style="text-align:center;font-weight:800;margin-top:.4rem"></div></div>';
+    const run = () => {
+      const t = +d.querySelector('[data-a]').value, y = 210 - (t + 20) * 190 / 120;
+      const h = d.querySelector('[data-h]'); h.setAttribute('y', y); h.setAttribute('height', 215 - y);
+      d.querySelector('[data-l]').textContent = t;
+      d.querySelector('[data-m]').innerHTML = 'T = t + 273 = ' + t + ' + 273 = <span style="color:#0f766e">' + (t + 273) + ' K</span>' +
+        (t <= 0 ? '<br>❄️ الماء يتجمد' : t >= 100 ? '<br>♨️ الماء يغلي' : '');
+    };
+    d.addEventListener('input', run); run();
+    return d;
+  }
+
+  const flash = x => {
+    x.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    x.style.outline = '3px solid #7c3aed';
+    setTimeout(() => { x.style.outline = ''; }, 2000);
+  };
+
+  window.renderLabView = function () {
+    prev();
+    const g = currentGradeKey, ch = currentChapterIndex;
+    const c = document.getElementById('labCardsContainer');
+    if (g === 'g1m') c.appendChild(thermo());
+
+    /* تجربة النابض القديمة: الرابع العلمي، الفصل الثاني فقط */
+    const spring = document.querySelector('#view-lab > .lab-stage');
+    const showSpring = g === 'g4s' && ch === 1;
+    if (spring) spring.style.display = showSpring ? '' : 'none';
+
+    const vis = showSpring && spring ? [spring] : [];
+    c.querySelectorAll('.lesson-card, .lab-stage').forEach(el => {
+      let own = -1;
+      if (el.classList.contains('lesson-card')) {
+        const v = (CARD[g] || {})[el.id.replace('item-', '')];
+        own = v === undefined ? -1 : v;
+      } else if (g === 'g1m') {
+        const m = SIM.find(x => ttl(el).includes(x[0]));
+        own = m ? m[1] : -1;
+      }
+      el.style.display = own === ch ? '' : 'none';
+      if (own === ch) vis.push(el);
+    });
+
+    /* بطاقات الأول المتوسط تفتح أداتها العملية */
+    if (g === 'g1m') c.querySelectorAll('.lesson-card').forEach(card => {
+      const t = GO[card.id.replace('item-', '')];
+      if (!t || card.style.display === 'none') return;
+      card.style.cursor = 'pointer';
+      card.onclick = () => { const s = vis.find(x => ttl(x).includes(t)); if (s) flash(s); };
+      const p = document.createElement('p');
+      p.style.cssText = 'color:#38bdf8;font-weight:800;margin-top:.5rem';
+      p.textContent = 'اضغط لفتح التجربة العملية ⬇️';
+      card.appendChild(p);
+    });
+
+    /* خريطة الفصل: تجارب الفصل المختار فقط */
+    const br = document.getElementById('mindmapBranches');
+    br.innerHTML = '';
+    vis.forEach(x => {
+      const b = document.createElement('div');
+      b.className = 'branch-node';
+      b.innerHTML = '<strong>' + ttl(x) + '</strong><small>تجربة</small>';
+      b.onclick = () => flash(x);
+      br.appendChild(b);
+    });
+
+    if (!vis.length) {
+      const m = document.createElement('div');
+      m.className = 'lesson-card'; m.style.gridColumn = '1/-1';
+      m.textContent = 'لا توجد تجارب مضافة لهذا الفصل بعد.';
+      c.appendChild(m);
+    }
+  };
+})();
+</script>
 </body>
 </html>
   
